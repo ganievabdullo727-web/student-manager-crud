@@ -9,7 +9,8 @@ const details = document.getElementById("details");
 const message = document.getElementById("message");
 let editingId = null;
 
-async function request(url, method = "GET", body) {
+// Отправляем HTTP-запрос в Express и получаем JSON.
+async function request(url, method, body) {
     const response = await fetch(url, {
         method,
         headers: body ? { "Content-Type": "application/json" } : {},
@@ -21,11 +22,17 @@ async function request(url, method = "GET", body) {
     return data;
 }
 
-function showMessage(text, error = false) {
+function showError(text) {
     message.textContent = text;
-    message.hidden = !error;
+    message.hidden = false;
 }
 
+function clearError() {
+    message.textContent = "";
+    message.hidden = true;
+}
+
+// Создаём кнопку без HTML-строк, чтобы безопасно выводить данные.
 function actionButton(text, callback, className = "") {
     const button = document.createElement("button");
     button.type = "button";
@@ -46,8 +53,9 @@ function emptyTable(text) {
 // GET /students
 async function getStudents() {
     try {
-        const students = await request("/students");
+        const students = await request("/students", "GET");
         rows.replaceChildren();
+        clearError();
 
         if (students.length === 0) {
             emptyTable("Нет студентов");
@@ -71,19 +79,19 @@ async function getStudents() {
         });
     } catch (error) {
         emptyTable("Не удалось загрузить данные");
-        showMessage(error.message, true);
+        showError(error.message);
     }
 }
 
 // GET /students/:id
 async function getStudent(id) {
     try {
-        const student = await request("/students/" + id);
+        const student = await request("/students/" + id, "GET");
         document.getElementById("detailText").textContent =
             "ID: " + student.id + " | Имя: " + student.name + " | Возраст: " + (student.age ?? "—") + " | XP: " + student.xp;
         details.hidden = false;
     } catch (error) {
-        showMessage(error.message, true);
+        showError(error.message);
     }
 }
 
@@ -114,22 +122,22 @@ form.addEventListener("submit", async (event) => {
         age: ageInput.value === "" ? null : Number(ageInput.value),
         xp: Number(xpInput.value)
     };
-    if (!student.name) return showMessage("Введите имя", true);
+    if (!student.name) return showError("Введите имя");
 
     saveButton.disabled = true;
     cancelButton.disabled = true;
     try {
         if (editingId === null) {
             await request("/students", "POST", student);
-            showMessage("Студент добавлен");
+            clearError();
         } else {
             await request("/students/" + editingId, "PUT", student);
-            showMessage("Студент изменён");
+            clearError();
         }
         resetForm();
         await getStudents();
     } catch (error) {
-        showMessage(error.message, true);
+        showError(error.message);
     } finally {
         saveButton.disabled = false;
         cancelButton.disabled = false;
@@ -148,11 +156,11 @@ async function deleteStudent(student) {
     try {
         await request("/students/" + student.id, "DELETE");
         if (editingId === student.id) resetForm();
-        showMessage("");
+        clearError();
         details.hidden = true;
         await getStudents();
     } catch (error) {
-        showMessage(error.message, true);
+        showError(error.message);
     }
 }
 

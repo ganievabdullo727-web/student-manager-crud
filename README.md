@@ -1,61 +1,110 @@
-# Student Manager
+# Student Manager — CRUD
 
-Учебный проект PostgreSQL + Express: пять REST API-маршрутов и простая HTML-таблица. В SQL-файле только вымышленные учебные записи. Пароль Docker — исключительно локальный демонстрационный пароль.
+Простой учебный проект: **Node.js + Express + PostgreSQL + Docker**.
+Frontend построен на обычных HTML, CSS и JavaScript.
 
-## Запуск
+## Где находится код?
 
-1. Запустить Docker Desktop.
-2. В папке проекта:
+```text
+student-manager-crud/
+├── backend/
+│   └── index.js      # Express, подключение к БД, 5 API
+├── frontend/
+│   ├── index.html    # форма и таблица
+│   ├── style.css     # дизайн
+│   └── app.js        # fetch и обработка кнопок
+├── compose.yaml     # PostgreSQL в Docker
+├── init.sql         # создание таблицы + тестовые данные
+├── queries.sql      # 5 примеров SQL
+└── package.json     # зависимости и команды npm
+```
+
+## Как запустить
+
+Установи Node.js и Docker Desktop. Запусти Docker Desktop, затем:
 
 ```bash
-docker compose up -d
-docker compose ps
+git clone https://github.com/ganievabdullo727-web/student-manager-crud.git
+cd student-manager-crud
+
+docker compose up -d --wait
 npm install
 npm start
 ```
 
-Интерфейс: http://localhost:3000
+Открой **http://localhost:3000**.
 
-Backend API: http://localhost:3000/students
+Если файлы уже скачаны, достаточно зайти в папку проекта и выполнить три последние команды.
 
-В таблице откройте запись, добавьте нового студента, измените его и удалите. Пять маршрутов REST API приведены ниже. Список загружает до 100 записей.
+## Как работает проект
 
-## SQL напрямую
+1. Пользователь нажимает кнопку в таблице.
+2. Frontend отправляет запрос через `fetch`.
+3. Express принимает запрос и выполняет SQL через `pg`.
+4. PostgreSQL возвращает результат.
+5. Frontend обновляет таблицу.
+
+## 5 REST API-запросов
+
+| Метод | URL | SQL | Действие |
+| --- | --- | --- | --- |
+| GET | /students | SELECT | Все студенты |
+| GET | /students/:id | SELECT WHERE | Один студент |
+| POST | /students | INSERT | Добавить |
+| PUT | /students/:id | UPDATE | Изменить |
+| DELETE | /students/:id | DELETE | Удалить |
+
+`req.params.id` — ID из URL, `req.body` — данные формы, `req.query` — параметры поиска и пагинации.
+
+Для POST и PUT передавай JSON:
+
+```json
+{
+    "name": "Alex",
+    "age": 18,
+    "xp": 500
+}
+```
+
+`age` может быть `null`. Для проверки в браузере открой
+http://localhost:3000/students или http://localhost:3000/students?limit=2&offset=0.
+
+Добавлять, изменять, смотреть и удалять студента можно через интерфейс.
+
+## PostgreSQL в терминале
 
 ```bash
 docker compose exec postgres psql -U student -d school
 ```
 
-Внутри psql:
-
 ```sql
 \dt
 SELECT * FROM students;
-SELECT * FROM students WHERE xp > 400 ORDER BY xp DESC;
 SELECT * FROM students WHERE age IS NULL;
-SELECT * FROM students ORDER BY id LIMIT 2 OFFSET 1;
 \q
 ```
 
-## REST CRUD (в другом терминале)
+Запуск пяти примеров SQL из файла:
 
 ```bash
-curl http://localhost:3000/students
-curl -X POST http://localhost:3000/students -H 'Content-Type: application/json' -d '{"name":"Casey","age":18,"xp":200}'
-curl http://localhost:3000/students/1
-curl -X PUT http://localhost:3000/students/1 -H 'Content-Type: application/json' -d '{"name":"Alex","age":20,"xp":900}'
-curl http://localhost:3000/students?limit=2
-curl -X DELETE http://localhost:3000/students/3
+docker compose exec -T postgres psql -U student -d school < queries.sql
 ```
 
-## Остановка базы
+Примеры выполняются внутри транзакции, поэтому изменения строк отменяются в конце.
+
+- `id` — уникальный номер записи.
+- `name` — строка, обязательная.
+- `age` — целое число или NULL.
+- `xp` — целое неотрицательное число.
+
+Значения `$1`, `$2` и т. д. — параметры SQL. Они защищают запрос от SQL-инъекций.
+
+## Остановка
+
+В терминале сервера нажми Ctrl+C, затем:
 
 ```bash
 docker compose down
 ```
 
-Данные сохраняются в именованном volume. init.sql запускается при первой инициализации базы.
-
-## Облачное размещение
-
-Backend может работать на Render с переменной окружения `DATABASE_URL` (строка подключения к PostgreSQL). Никогда не добавляйте её в GitHub. Frontend размещается на Vercel; запросы к /students перенаправляются на backend. Локальная версия продолжает использовать Docker.
+PostgreSQL сохраняет данные в Docker volume. Пароль в этом репозитории — только локальный учебный пароль. Облачных ключей и реальных данных нет.
