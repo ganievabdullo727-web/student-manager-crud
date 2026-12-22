@@ -3,15 +3,26 @@ const path = require("path");
 const { Pool } = require("pg");
 
 const app = express();
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(express.json({ limit: "16kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-const db = new Pool({
+const db = new Pool(process.env.DATABASE_URL ? {
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: true },
+    max: 3,
+    connectionTimeoutMillis: 10000
+} : {
     host: "127.0.0.1",
     port: 5433,
     user: "student",
     password: "student123",
     database: "school"
+});
+
+app.get("/health", async (req, res) => {
+    await db.query("SELECT 1");
+    res.json({ status: "ok" });
 });
 
 app.get("/students", async (req, res) => {
@@ -107,9 +118,11 @@ app.use((err, req, res, next) => {
 
 async function start() {
     try {
+        if (process.env.RENDER && !process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
         await db.query("SELECT 1");
         const port = Number(process.env.PORT) || 3000;
-        app.listen(port, "127.0.0.1", () => {
+        const host = process.env.RENDER ? "0.0.0.0" : "127.0.0.1";
+        app.listen(port, host, () => {
             console.log("Student Manager: http://localhost:" + port);
             console.log("API: http://localhost:" + port + "/students");
         });
