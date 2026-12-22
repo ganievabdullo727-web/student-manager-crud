@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CRUD — Студенты</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <main>
+        <h1>Студенты</h1>
+        <form id="studentForm">
+            <h2 id="formTitle">Добавить студента</h2>
+            <div class="fields">
+                <label>Имя<input id="name" type="text" placeholder="Имя" required maxlength="100"></label>
+                <label>Возраст<input id="age" type="number" min="1" max="2147483647" placeholder="Возраст"></label>
+                <label>XP<input id="xp" type="number" min="0" max="2147483647" value="0" required></label>
+                <button type="submit" id="saveButton" class="primary">Добавить</button>
+                <button type="button" id="cancelButton" hidden>Отмена</button>
+            </div>
+        </form>
+        <p id="message" role="status" hidden></p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Имя</th><th>Возраст</th><th>XP</th><th>Действия</th></tr>
+                </thead>
+                <tbody id="studentRows">
+                    <tr><td colspan="5">Загрузка…</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="details" hidden>
+            <p id="detailText"></p>
+            <button id="closeDetails" type="button">Закрыть</button>
+        </div>
+    </main>
+
+</body>
+</html>

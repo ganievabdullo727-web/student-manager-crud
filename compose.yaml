@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: student-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: student123
+      POSTGRES_DB: school
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - school_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d school"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  school_data:
